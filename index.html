@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modelo Sistémico del Crecimiento de Biomasa</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111810;
+    --card: #141f18;
+    --border: #1e3028;
+    --accent: #00e87a;
+    --accent-glow: rgba(0,232,122,0.15);
+    --accent-dim: rgba(0,232,122,0.06);
+    --text: #e8f5ed;
+    --text-muted: #6b8f78;
+    --text-dim: #3a5545;
+    --warn: #f5c842;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,232,122,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,232,122,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    padding: 28px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .logo-text h1 {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .logo-text span {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    background: var(--accent-dim);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 0.62rem;
+    font-family: 'Space Mono', monospace;
+    padding: 5px 12px;
+    border-radius: 100px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 820px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+
+  .panel-title {
+    font-size: 0.62rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .param-group {
+    margin-bottom: 18px;
+  }
+
+  .param-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+
+  .param-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .param-unit {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .param-desc {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+    line-height: 1.4;
+  }
+
+  .field-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .field-input::-webkit-outer-spin-button,
+  .field-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  .formula-label {
+    font-size: 0.57rem;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+
+  .formula {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--accent);
+    line-height: 2.1;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 14px;
+  }
+
+  .preset-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* CHART */
+  .chart-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .chart-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .chart-subtitle {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 320px;
+  }
+
+  @media (max-width: 500px) {
+    .chart-wrapper { height: 240px; }
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 500px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .stats-row .stat-card:last-child { grid-column: 1 / -1; }
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card.highlight {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .stat-card.highlight::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.57rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-card.highlight .stat-value { color: var(--accent); }
+
+  .stat-sub {
+    font-size: 0.58rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 500px) {
+    .phases { grid-template-columns: 1fr; }
+  }
+
+  .phase-card {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .phase-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-bottom: 7px;
+  }
+
+  .phase-name {
+    font-size: 0.67rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .phase-range {
+    font-size: 0.6rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .phase-desc {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.73rem;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--text-dim);
+  }
+
+  footer {
+    margin-top: 40px;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-text {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .footer-text span { color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .pulse { animation: pulseAnim 1.5s ease-out; }
+
+  @keyframes pulseAnim {
+    0%   { box-shadow: 0 0 0 0 rgba(0,232,122,0.4); }
+    70%  { box-shadow: 0 0 0 10px rgba(0,232,122,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,232,122,0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🌿</div>
+        <div class="logo-text">
+          <h1>Modelo Sistémico del Crecimiento de Biomasa</h1>
+          <span>Ecuación Logística de Verhulst · Herramienta Agronómica</span>
+        </div>
+      </div>
+      <span class="badge">EDO · Verhulst</span>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- PARAMS -->
+    <aside class="panel">
+      <div class="panel-title">Parámetros del Modelo</div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <span class="param-name">Biomasa Inicial (P₀)</span>
+          <span class="param-unit">g/m²</span>
+        </div>
+        <div class="param-desc">Cantidad de biomasa al inicio del ciclo de cultivo.</div>
+        <input type="number" id="in-p0" class="field-input" value="250" min="1" step="1" placeholder="ej. 250">
+      </div>
+
+      <hr class="divider">
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <span class="param-name">Capacidad de Carga (K)</span>
+          <span class="param-unit">g/m²</span>
+        </div>
+        <div class="param-desc">Límite biológico máximo que puede soportar el suelo.</div>
+        <input type="number" id="in-k" class="field-input" value="2500" min="1" step="1" placeholder="ej. 2500">
+      </div>
+
+      <hr class="divider">
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <span class="param-name">Tasa de Crecimiento (r)</span>
+          <span class="param-unit">día⁻¹</span>
+        </div>
+        <div class="param-desc">Velocidad intrínseca de crecimiento de la biomasa.</div>
+        <input type="number" id="in-r" class="field-input" value="0.15" min="0.001" step="0.001" placeholder="ej. 0.15">
+      </div>
+
+      <hr class="divider">
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <span class="param-name">Tiempo de Simulación</span>
+          <span class="param-unit">días</span>
+        </div>
+        <div class="param-desc">Horizonte temporal total de la proyección.</div>
+        <input type="number" id="in-t" class="field-input" value="120" min="10" step="1" placeholder="ej. 120">
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-label">Ecuación Logística de Verhulst</div>
+        <div class="formula">
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;K<br>
+          P(t) = ──────────────────<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;1 + ((K−P₀)/P₀)·e<sup style="font-size:0.56rem">−rt</sup>
+        </div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="panel-title" style="margin-bottom:10px">Cultivos Típicos</div>
+        <div class="presets">
+          <button class="preset-btn" onclick="applyPreset('maiz')">🌽 Maíz</button>
+          <button class="preset-btn" onclick="applyPreset('soya')">🫘 Soya</button>
+          <button class="preset-btn" onclick="applyPreset('trigo')">🌾 Trigo</button>
+          <button class="preset-btn" onclick="applyPreset('caña')">🎍 Caña</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CHART -->
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Curva de Crecimiento de Biomasa</div>
+          <div class="chart-subtitle">Modelo logístico · <span id="subtitle-days">120</span> días de simulación</div>
+        </div>
+        <button class="btn-ghost" onclick="downloadChart()">↓ Exportar PNG</button>
+      </div>
+
+      <div class="chart-wrapper">
+        <canvas id="bioChart"></canvas>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card highlight">
+          <div class="stat-label">⭐ Clímax de Biomasa</div>
+          <div class="stat-value" id="stat-climax-day">—</div>
+          <div class="stat-sub">día óptimo de cosecha</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Biomasa en Clímax</div>
+          <div class="stat-value" id="stat-max-biomass">—</div>
+          <div class="stat-sub">g/m²</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tasa Máx. Crecimiento</div>
+          <div class="stat-value" id="stat-max-rate">—</div>
+          <div class="stat-sub">g/m²/día</div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="panel-title" style="margin-bottom:12px">Fases del Ciclo</div>
+        <div class="phases">
+          <div class="phase-card">
+            <div class="phase-dot" style="background:#4a8a6a"></div>
+            <div class="phase-name" style="color:#4a8a6a">Fase Lag</div>
+            <div class="phase-range" id="phase-lag-range">Días 0 — ?</div>
+            <div class="phase-desc">Adaptación inicial. La planta establece raíces y metabolismo.</div>
+          </div>
+          <div class="phase-card">
+            <div class="phase-dot" style="background:var(--accent)"></div>
+            <div class="phase-name" style="color:var(--accent)">Fase Log</div>
+            <div class="phase-range" id="phase-log-range">Días ? — ?</div>
+            <div class="phase-desc">Crecimiento explosivo. Máxima acumulación de biomasa.</div>
+          </div>
+          <div class="phase-card">
+            <div class="phase-dot" style="background:var(--warn)"></div>
+            <div class="phase-name" style="color:var(--warn)">Meseta</div>
+            <div class="phase-range" id="phase-plateau-range">Día ? — fin</div>
+            <div class="phase-desc">Estabilización al aproximarse a la capacidad de carga K.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="footer-text"><span>Modelo Sistémico del Crecimiento de Biomasa</span></span>
+    <span class="footer-text">Linero · Jimenez · Consuegra · Cayon</span>
+  </footer>
+</div>
+
+<script>
+const ctx = document.getElementById('bioChart').getContext('2d');
+let chart = null;
+
+function logistic(t, P0, K, r) {
+  return K / (1 + ((K - P0) / P0) * Math.exp(-r * t));
+}
+
+function computeClimax(P0, K, r) {
+  return Math.max(0, Math.log((K - P0) / P0) / r);
+}
+
+function deriv(t, P0, K, r) {
+  const Pt = logistic(t, P0, K, r);
+  return r * Pt * (1 - Pt / K);
+}
+
+function getParams() {
+  return {
+    P0:   parseFloat(document.getElementById('in-p0').value) || 0,
+    K:    parseFloat(document.getElementById('in-k').value)  || 0,
+    r:    parseFloat(document.getElementById('in-r').value)  || 0,
+    tMax: parseInt(document.getElementById('in-t').value)    || 0,
+  };
+}
+
+function getGradient(c, chartArea) {
+  const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+  g.addColorStop(0,   'rgba(0,232,122,0.32)');
+  g.addColorStop(0.5, 'rgba(0,232,122,0.07)');
+  g.addColorStop(1,   'rgba(0,232,122,0.01)');
+  return g;
+}
+
+function updateChart() {
+  const { P0, K, r, tMax } = getParams();
+
+  if (P0 <= 0 || K <= 0 || r <= 0 || tMax <= 0 || P0 >= K) return;
+
+  // Build curve data
+  const labels  = [];
+  const bioData = [];
+  for (let t = 0; t <= tMax; t++) {
+    labels.push(t);
+    bioData.push(+logistic(t, P0, K, r).toFixed(2));
+  }
+
+  const climaxDay  = computeClimax(P0, K, r);
+  const climaxDayR = Math.round(climaxDay);
+  const climaxBio  = logistic(climaxDay, P0, K, r);
+  const maxRate    = deriv(climaxDay, P0, K, r);
+
+  // Phase boundaries
+  const lagEnd = Math.round(climaxDay * 0.4);
+  const logEnd = Math.min(Math.round(climaxDay * 1.3), tMax);
+
+  // Update stats
+  document.getElementById('stat-climax-day').textContent     = `Día ${climaxDayR}`;
+  document.getElementById('stat-max-biomass').textContent    = `${climaxBio.toFixed(0)} g/m²`;
+  document.getElementById('stat-max-rate').textContent       = `${maxRate.toFixed(1)}`;
+  document.getElementById('subtitle-days').textContent       = tMax;
+  document.getElementById('phase-lag-range').textContent     = `Días 0 — ${lagEnd}`;
+  document.getElementById('phase-log-range').textContent     = `Días ${lagEnd} — ${logEnd}`;
+  document.getElementById('phase-plateau-range').textContent = `Día ${logEnd} — ${tMax}`;
+
+  // Sparse array: only one point at climax index
+  const climaxArr = new Array(tMax + 1).fill(null);
+  if (climaxDayR >= 0 && climaxDayR <= tMax) {
+    climaxArr[climaxDayR] = +climaxBio.toFixed(2);
+  }
+
+  // Plugin: dashed vertical line + pill label
+  const climaxLinePlugin = {
+    id: 'climaxLine',
+    afterDraw(ch) {
+      if (climaxDay < 0 || climaxDay > tMax) return;
+      const { ctx: c, chartArea, scales } = ch;
+      const x    = scales.x.getPixelForValue(climaxDayR);
+      const yDot = scales.y.getPixelForValue(climaxArr[climaxDayR]);
+      const yBot = chartArea.bottom;
+
+      c.save();
+
+      // Dashed line from dot downward
+      c.setLineDash([5, 4]);
+      c.strokeStyle = 'rgba(0,232,122,0.4)';
+      c.lineWidth   = 1.5;
+      c.beginPath();
+      c.moveTo(x, yDot + 10);
+      c.lineTo(x, yBot);
+      c.stroke();
+
+      // Pill label above dot
+      c.setLineDash([]);
+      const label = `⭐ CLÍMAX — DÍA ${climaxDayR}`;
+      c.font       = 'bold 10px "Space Mono", monospace';
+      const tw     = c.measureText(label).width;
+      const pw     = tw + 18;
+      const ph     = 22;
+      let   lx     = x - pw / 2;
+      lx = Math.max(chartArea.left, Math.min(chartArea.right - pw, lx));
+      const ly = yDot - ph - 14;
+
+      // Pill background
+      c.fillStyle = 'rgba(0,232,122,0.14)';
+      c.beginPath();
+      c.roundRect(lx, ly, pw, ph, 5);
+      c.fill();
+
+      // Pill border
+      c.strokeStyle = 'rgba(0,232,122,0.55)';
+      c.lineWidth   = 1;
+      c.beginPath();
+      c.roundRect(lx, ly, pw, ph, 5);
+      c.stroke();
+
+      // Pill text
+      c.fillStyle    = '#00e87a';
+      c.textAlign    = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(label, lx + 9, ly + ph / 2);
+
+      // Connector line pill → dot
+      c.strokeStyle = 'rgba(0,232,122,0.5)';
+      c.lineWidth   = 1;
+      c.setLineDash([3, 3]);
+      c.beginPath();
+      c.moveTo(x, ly + ph);
+      c.lineTo(x, yDot - 10);
+      c.stroke();
+
+      c.restore();
+    }
+  };
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Biomasa P(t)',
+          data: bioData,
+          borderColor: '#00e87a',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#00e87a',
+          tension: 0.4,
+          fill: true,
+          backgroundColor(context) {
+            const ch = context.chart;
+            const { ctx: c, chartArea } = ch;
+            if (!chartArea) return 'transparent';
+            return getGradient(c, chartArea);
+          },
+          yAxisID: 'y',
+          order: 2,
+        },
+        {
+          // Single climax dot
+          label: 'Clímax',
+          data: climaxArr,
+          type: 'scatter',
+          pointRadius: 9,
+          pointHoverRadius: 12,
+          pointBackgroundColor: '#00e87a',
+          pointBorderColor: '#0a0f0d',
+          pointBorderWidth: 2.5,
+          showLine: false,
+          yAxisID: 'y',
+          order: 1,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#6b8f78',
+            font: { family: 'Space Mono', size: 10 },
+            boxWidth: 18,
+            padding: 16,
+            filter: (item) => item.datasetIndex === 0,
+          }
+        },
+        tooltip: {
+          backgroundColor: '#141f18',
+          borderColor: '#1e3028',
+          borderWidth: 1,
+          titleColor: '#00e87a',
+          bodyColor: '#e8f5ed',
+          titleFont: { family: 'Space Mono', size: 11 },
+          bodyFont: { family: 'Space Mono', size: 10 },
+          padding: 12,
+          filter: (item) => item.datasetIndex === 0,
+          callbacks: {
+            title: (items) => `Día ${items[0].label}`,
+            label: (item) => ` Biomasa: ${item.raw} g/m²`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(30,48,40,0.8)', drawTicks: false },
+          ticks: {
+            color: '#3a5545',
+            font: { family: 'Space Mono', size: 9 },
+            maxTicksLimit: 10,
+            callback: (v) => `d${v}`
+          },
+          border: { color: '#1e3028' }
+        },
+        y: {
+          position: 'left',
+          grid: { color: 'rgba(30,48,40,0.6)', drawTicks: false },
+          ticks: {
+            color: '#6b8f78',
+            font: { family: 'Space Mono', size: 9 },
+            callback: (v) => `${v}g`
+          },
+          border: { color: '#1e3028', dash: [4, 4] }
+        }
+      }
+    },
+    plugins: [climaxLinePlugin]
+  });
+}
+
+// Input listeners
+['in-p0','in-k','in-r','in-t'].forEach(id => {
+  document.getElementById(id).addEventListener('input',  updateChart);
+  document.getElementById(id).addEventListener('change', updateChart);
+});
+
+// Presets
+const PRESETS = {
+  maiz:  { P0: 250,  K: 2500,  r: 0.15, t: 120 },
+  soya:  { P0: 150,  K: 1800,  r: 0.12, t: 100 },
+  trigo: { P0: 100,  K: 1200,  r: 0.10, t: 90  },
+  caña:  { P0: 500,  K: 8000,  r: 0.08, t: 365 },
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  document.getElementById('in-p0').value = p.P0;
+  document.getElementById('in-k').value  = p.K;
+  document.getElementById('in-r').value  = p.r;
+  document.getElementById('in-t').value  = p.t;
+  updateChart();
+  const cp = document.querySelector('.chart-panel');
+  cp.classList.remove('pulse');
+  void cp.offsetWidth;
+  cp.classList.add('pulse');
+}
+
+function downloadChart() {
+  const a = document.createElement('a');
+  a.href = document.getElementById('bioChart').toDataURL('image/png');
+  a.download = 'crecimiento_biomasa.png';
+  a.click();
+}
+
+updateChart();
+</script>
+</body>
+</html>
